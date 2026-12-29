@@ -1,0 +1,25 @@
+{
+  "ModId": "LHP1_AP_Mod",
+  "ModName": "LHP1-AP-Mod",
+  "ModAuthor": "jrad",
+  "ModVersion": "0.0.1",
+  "ModDescription": "Description",
+  "ModDll": "LHP1_AP_Mod.dll",
+  "ModIcon": "Preview.png",
+  "ModR2RManagedDll32": "x86/LHP1_AP_Mod.dll",
+  "ModR2RManagedDll64": "x64/LHP1_AP_Mod.dll",
+  "ModNativeDll32": "",
+  "ModNativeDll64": "",
+  "IsLibrary": false,
+  "ReleaseMetadataFileName": "LHP1_AP_Mod.ReleaseMetadata.json",
+  "PluginData": {},
+  "IsUniversalMod": false,
+  "ModDependencies": [
+    "reloaded.sharedlib.hooks"
+  ],
+  "OptionalDependencies": [],
+  "SupportedAppId": [
+    "legoharrypotter.exe"
+  ],
+  "ProjectUrl": ""
+}
