@@ -1,6 +1,7 @@
 using Reloaded.Hooks.Definitions;
 using Reloaded.Hooks.Definitions.Enums;
 using Reloaded.Hooks.Definitions.X86;
+using System.Text;
 
 namespace LHP1_AP_Mod;
 
@@ -66,6 +67,7 @@ public class Game
     private static IReverseWrapper<MapUpdate> _reverseWrapOnMapUpdate = default!;
     private static IReverseWrapper<EnterMap> _reverseWrapOnEnterMap = default!;
     private static IReverseWrapper<CheckMapName> _reverseWrapOnCheckMapName = default!;
+    private static IReverseWrapper<CharacterChange> _reverseWrapOnCharacterChange = default!;
 
     public static unsafe void SetupHooks(IReloadedHooks hooks)
     {
@@ -100,17 +102,30 @@ public class Game
             "popad",
             "popfd",
         };
-        // AsmHooks.Add(hooks.CreateAsmHook(checkMapNameHook, (int)(Mod.BaseAddress + 0x5250F4), AsmHookBehaviour.ExecuteFirst).Activate()); // Code runs on non map items which causes a lot to print
+        // AsmHooks.Add(hooks.CreateAsmHook(checkMapNameHook, (int)(Mod.BaseAddress + 0x5250F4), AsmHookBehaviour.ExecuteFirst).Activate());
+
+        string[] characterChangeHook =
+        {
+            "use32",
+            "pushfd",
+            "pushad",
+            $"{hooks.Utilities.GetAbsoluteCallMnemonics(OnCharacterChange, out _reverseWrapOnCharacterChange)}",
+            "popad",
+            "popfd",
+        };
+        AsmHooks.Add(hooks.CreateAsmHook(characterChangeHook, (int)(Mod.BaseAddress + 0x3B8E5B), AsmHookBehaviour.ExecuteAfter).Activate());
+        AsmHooks.Add(hooks.CreateAsmHook(characterChangeHook, (int)(Mod.BaseAddress + 0x1FB0C), AsmHookBehaviour.ExecuteAfter).Activate());
     }
 
-    // ECX is Level ID and edx is Map IDs
-    [Function([FunctionAttribute.Register.ecx, FunctionAttribute.Register.edx],
+    // ECX is Level ID (however the reloaded changes it when calling) and edx is Map IDs
+    [Function([FunctionAttribute.Register.edx],
     FunctionAttribute.Register.eax, FunctionAttribute.StackCleanup.Callee)]
-    public delegate void MapUpdate(nuint ecx, nuint edx);
-    public static void OnMapUpdate(nuint ecx, nuint edx)
+    public delegate void MapUpdate(nuint edx);
+    public static unsafe void OnMapUpdate(nuint edx)
     {
-        Helper.PrintToLog($"Map ID was updated: {edx}");
-        Helper.PrintToLog($"Level ID is: {ecx}");
+        Helper.PrintToLog($"Map ID was updated: 0x{edx:X}");
+        byte* levelID = (byte*)(Mod.BaseAddress + 0xA27B04);
+        Helper.PrintToLog($"Level ID is: 0x{*levelID:X}");
         Mod.GameInstance!.MapID = edx;
     }
 
@@ -143,12 +158,54 @@ public class Game
     }
 
     private const int MaxMessageLength = 255;
-    private static System.Text.Encoding TextEncoding => System.Text.Encoding.UTF8;
+    private static Encoding TextEncoding => Encoding.UTF8;
     private static unsafe string ReadTextFromMemory(byte* address)
     {
         int length = 0;
         while (length < MaxMessageLength && address[length] != 0)
             length++;
         return TextEncoding.GetString(address, length);
+    }
+
+    [Function(CallingConventions.Fastcall)]
+    public delegate void CharacterChange();
+    public static unsafe void OnCharacterChange()
+    {
+        byte* playerBaseAddress = *(byte**)(Mod.BaseAddress + 0xB71DA0);
+        if (playerBaseAddress == null)
+        {
+            Helper.PrintToLog($"Player Address is null, returning");
+            return;
+        }
+        byte* characterImageAddress = playerBaseAddress + 0x12E2;
+        ushort characterImage = *characterImageAddress;
+        Helper.PrintToLog($"Character Changed. New ID: 0x{characterImage:X}");
+
+        byte* spellBase = *(byte**)(Mod.BaseAddress + 0xB71DA0);
+        if (spellBase == null)
+        {
+            Helper.PrintToLog($"Spell base is null. Returning");
+            return;
+        }
+        byte* spellPointer1 = *(byte**)(spellBase + 0x13D4);
+        if (spellPointer1 == null)
+        {
+            Helper.PrintToLog($"Spell pointer1 is null, returning");
+            return;
+        }
+        byte* spellPointer2 = *(byte**)(spellPointer1 + 0x28);
+        if (spellPointer2 == null)
+        {
+            Helper.PrintToLog($"Spell pointer2 is null, returning");
+            return;
+        }
+        byte* spellPointer3 = spellPointer2 + 0x90;
+        StringBuilder spellValue = new(10);
+        for (int i = 0; i < 5; i++)
+        {
+            spellValue.Append(spellPointer3[i].ToString("X2"));
+        }
+        Helper.PrintToLog($"Character's spell value: {spellValue}");
+
     }
 }
