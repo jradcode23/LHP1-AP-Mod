@@ -37,7 +37,9 @@ public class Game
             return;
         }
         Mod.GameInstance!.MapID = *mapID;
-        Helper.PrintToLog($"Initial Map ID is: {Mod.GameInstance!.MapID}");
+        Helper.PrintToLog($"Initial Map ID is: 0x{Mod.GameInstance!.MapID:X}");
+        byte* levelID = (byte*)(Mod.BaseAddress + 0xA27B04);
+        Helper.PrintToLog($"Initial Level ID is: 0x{*levelID:X}");
     }
 
 
@@ -80,7 +82,7 @@ public class Game
             "popad",
             "popfd",
         };
-        AsmHooks.Add(hooks.CreateAsmHook(mapUpdateHook, (int)(Mod.BaseAddress + 0x138627), AsmHookBehaviour.ExecuteAfter).Activate());
+        AsmHooks.Add(hooks.CreateAsmHook(mapUpdateHook, (int)(Mod.BaseAddress + 0x138627), AsmHookBehaviour.ExecuteFirst).Activate());
 
         string[] enterMapHook =
         {
@@ -102,7 +104,7 @@ public class Game
             "popad",
             "popfd",
         };
-        // AsmHooks.Add(hooks.CreateAsmHook(checkMapNameHook, (int)(Mod.BaseAddress + 0x5250F4), AsmHookBehaviour.ExecuteFirst).Activate());
+        AsmHooks.Add(hooks.CreateAsmHook(checkMapNameHook, (int)(Mod.BaseAddress + 0x5250F4), AsmHookBehaviour.ExecuteFirst).Activate());
 
         string[] characterChangeHook =
         {
